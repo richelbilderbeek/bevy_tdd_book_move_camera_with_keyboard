@@ -42,14 +42,14 @@ fn add_player(mut commands: Commands) {
 #[cfg(test)]
 fn get_camera_position(app: &mut App) -> Vec2 {
     let mut query = app.world_mut().query::<(&Transform, &Camera)>();
-    let (transform, _) = query.single(app.world());
+    let (transform, _) = query.single(app.world()).unwrap();
     transform.translation.xy()
 }
 
 #[cfg(test)]
 fn get_camera_rotation(app: &mut App) -> f32 {
     let mut query = app.world_mut().query::<(&Transform, &Camera)>();
-    let (transform, _) = query.single(app.world());
+    let (transform, _) = query.single(app.world()).unwrap();
     transform.rotation.z
 }
 
@@ -57,22 +57,25 @@ fn get_camera_rotation(app: &mut App) -> f32 {
 fn get_camera_zoom(app: &mut App) -> f32 {
     let mut query = app
         .world_mut()
-        .query::<(&OrthographicProjection, &Camera)>();
-    let (projection, _) = query.single(app.world());
+        .query::<(&Projection, &Camera)>();
+    let (projection, _) = query.single(app.world()).unwrap();
+    let Projection::Orthographic(projection) = projection else {
+        panic!("The camera must have an orthographic projection");
+    };
     projection.scale
 }
 
 #[cfg(test)]
 fn get_player_position(app: &mut App) -> Vec2 {
     let mut query = app.world_mut().query::<(&Transform, &Player)>();
-    let (transform, _) = query.single(app.world());
+    let (transform, _) = query.single(app.world()).unwrap();
     transform.translation.xy()
 }
 
 #[cfg(test)]
 fn get_player_size(app: &mut App) -> Vec2 {
     let mut query = app.world_mut().query::<(&Transform, &Player)>();
-    let (transform, _) = query.single(app.world());
+    let (transform, _) = query.single(app.world()).unwrap();
     transform.scale.xy()
 }
 
@@ -83,10 +86,13 @@ fn count_n_cameras(app: &mut App) -> usize {
 }
 
 fn respond_to_keyboard(
-    mut query: Query<(&mut Transform, &mut OrthographicProjection, &Camera)>,
+    mut query: Query<(&mut Transform, &mut Projection, &Camera)>,
     input: Res<ButtonInput<KeyCode>>,
 ) {
-    let (mut transform, mut projection, _) = query.single_mut();
+    let (mut transform, mut projection, _) = query.single_mut().unwrap();
+    let Projection::Orthographic(projection) = projection.as_mut() else {
+        panic!("The camera must have an orthographic projection");
+    };
     use bevy::input::keyboard::KeyCode;
     if input.pressed(KeyCode::ArrowRight) {
         transform.translation.x += 1.0;
@@ -126,7 +132,7 @@ mod tests {
 
     #[test]
     fn test_can_create_app() {
-        create_app();
+        let _app = create_app();
     }
 
     #[test]
